@@ -25,7 +25,7 @@ function create(mint, slot) {
 }
 
 function trade(mint, slot, isBuy, sol, seq, priceSol = '35000000000') {
-  return { event: 'TradeEvent', mint, slot, chain_seq: seq, is_buy: isBuy, sol_amount: String(sol), token_amount: '1000000', virtual_token_reserves: '1000000000000', virtual_quote_reserves: priceSol, real_token_reserves: '999000000000', real_sol_reserves: '3000000000', real_quote_reserves: '6000000000', user: 'DefaultUseraaaaaaaaaaaaaaaaaaaaa' };
+  return { event: 'TradeEvent', mint, slot, chain_seq: seq, is_buy: isBuy, sol_amount: String(sol), token_amount: '1000000', virtual_token_reserves: '1000000000000', virtual_quote_reserves: priceSol, real_token_reserves: '999000000000', real_sol_reserves: '3000000000', real_quote_reserves: '35000000000', user: 'DefaultUseraaaaaaaaaaaaaaaaaaaaa' };
 }
 
 function emptyAccount() { return { cash_lamports: '10000000000', positions: [] }; }
@@ -82,19 +82,19 @@ function emptyAccount() { return { cash_lamports: '10000000000', positions: [] }
   s.applyBatch(batch(0, 100, [create(MINT, 100), trade(MINT, 110, true, 3_000_000_000, 0, '33000000000')], emptyAccount()));
   const b1 = batch(1, 120, [], acct); s.applyBatch(b1); st.onBatch(s, b1);
   // double price: 33 -> 66 (entry cost price ~0.05 SOL per 1e9 tokens; quote/token now 0.066) => >2x vs cost
-  const b2 = batch(2, 140, [trade(MINT, 139, true, 1, 1, '66000000000')], acct);
+  const b2 = batch(2, 140, [trade(MINT, 139, true, 1, 1, '49500000000')], acct);
   s.applyBatch(b2);
   let orders = st.onBatch(s, b2);
   let sells = orders.filter(o => o.side === 'sell');
-  assert.equal(sells.length, 1, 'half take profit at 2x');
+  assert.equal(sells.length, 1, 'half take profit at 1.5x');
   assert.equal(sells[0].token_amount, 500_000_000n, 'half position sold');
   // peak was 2x+, now drops 40% from peak to 1.2x entry => trailing sell rest
   const acct2 = { cash_lamports: '10100000000', positions: [{ mint: MINT, token_amount: '500000000', cost_lamports: '25000000' }] };
-  const b3 = batch(3, 160, [trade(MINT, 159, false, 1, 2, '40000000000')], acct2);
+  const b3 = batch(3, 160, [trade(MINT, 159, true, 1, 2, '82500000000')], acct2);
   s.applyBatch(b3);
   orders = st.onBatch(s, b3);
   sells = orders.filter(o => o.side === 'sell');
-  assert.equal(sells.length, 1, 'trailing exit sells rest');
+  assert.equal(sells.length, 1, 'second take profit sells rest');
   assert.equal(sells[0].token_amount, 500_000_000n, 'remaining half sold');
   console.log('ok take profit half then trailing exit');
 }
